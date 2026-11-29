@@ -1,3 +1,5 @@
+// axi_lite_pkg: AXI types, the register map the scoreboard models, and every
+// testbench class in dependency order.
 package axi_lite_pkg;
 
   import uvm_pkg::*;

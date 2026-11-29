@@ -1,3 +1,5 @@
+// tb_top: clock, active-low reset, the axi_lite_regs DUT on one axi_lite_if,
+// optional waveform dump, and run_test().
 module tb_top;
 
   import uvm_pkg::*;

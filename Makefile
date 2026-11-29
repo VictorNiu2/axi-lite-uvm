@@ -4,11 +4,12 @@
 #   make regress NSEEDS=100 every test x seeds 1..NSEEDS in parallel, then
 #                           merge coverage (fails on any test failure or hole)
 #   make cov                re-merge coverage from the last regression
+#   make mutate             fault injection: every test must catch every RTL mutant
 #   make lint               strict lint of the RTL only
 
 UVM_HOME   ?= $(HOME)/eda/uvm-verilator
 MACOS_SHIM ?= $(HOME)/eda/macos-shim
-BREW       := $(shell brew --prefix)
+BREW       := $(shell brew --prefix 2>/dev/null)
 
 TEST       ?= axi_lite_smoke_test
 SEED       ?= 1
@@ -18,6 +19,7 @@ WAVES      ?= 0
 TESTS      = axi_lite_smoke_test axi_lite_strobe_test axi_lite_error_test \
              axi_lite_random_test axi_lite_b2b_test
 NSEEDS     ?= 3
+MUT_SEEDS  ?= 3
 
 RTL        = rtl/axi_lite_regs.sv
 TB         = tb/axi_lite_if.sv tb/axi_lite_pkg.sv tb/tb_top.sv
@@ -40,8 +42,17 @@ ifeq ($(WAVES),1)
 RUNFLAGS += +WAVES
 endif
 
-.PHONY: all build run regress cov lint clean
+.PHONY: all help build run regress cov mutate lint clean
 all: run
+
+help:
+	@echo "  make run [TEST=..] [SEED=n] [WAVES=1]  one test (default axi_lite_smoke_test)"
+	@echo "  make regress [NSEEDS=n]               every test x seeds 1..n + merged coverage"
+	@echo "  make cov                              re-print coverage of the last regression"
+	@echo "  make mutate [MUT_SEEDS=n]             fault injection: every RTL mutant must be caught"
+	@echo "  make lint                             verilator -Wall on the RTL"
+	@echo "  make clean                            remove obj_dir, logs, cov, mutants, waves"
+	@echo "Tests: $(TESTS)"
 
 build: obj_dir/sim
 obj_dir/sim: $(RTL) $(TB_DEPS)
@@ -56,8 +67,11 @@ regress: obj_dir/sim
 cov:
 	python3 scripts/cov_merge.py cov/*.cov
 
+mutate:
+	python3 scripts/mutate.py --seeds $(MUT_SEEDS)
+
 lint:
 	verilator --lint-only -Wall $(RTL)
 
 clean:
-	rm -rf obj_dir logs cov waves.fst
+	rm -rf obj_dir logs cov mutants waves.fst build.log

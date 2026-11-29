@@ -3,3 +3,5 @@ logs/
 cov/
 build.log
 waves.fst
+mutants/
+.DS_Store
